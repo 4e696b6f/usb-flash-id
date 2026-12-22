@@ -1,0 +1,15 @@
+# Build artifacts
+build/
+usb-flash-id
+test_ufid
+*.o
+*.d
+*.a
+*.so
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
