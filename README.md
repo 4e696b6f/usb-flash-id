@@ -52,6 +52,16 @@ python3 -c 'import sys; sys.path.insert(0, "bindings/python"); import ufid; prin
 sudo cat /sys/kernel/debug/usb/usbmon/1u | python3 tools/usbmon_cdb.py --vendor-only
 ```
 
+## Status & Hardware-Feedback
+
+`usb-flash-id` ist ein frühes Release (`v0.3.0`). Alle `sysfs`-/Standard-`SG_IO`-Diagnosen, der externe TSV-/`fdfdb`-Decoder, `libufid.so` sowie die Binärparser der `--probe-vendor`-Treiber (`smi`, `phison`) sind strikt read-only implementiert und per C-, Python- und ASan/UBSan-Tests geprüft.
+
+Da sich Vendor-SCSI-Antworten je nach Controller-Revision unterscheiden können, sind Hardware-Reports (z. B. `sudo ./usb-flash-id --probe-vendor --raw` oder anonymisierte `usbmon_cdb.py`-Mitschnitte von Silicon-Motion-, Phison-, Alcor- oder Chipsbank-Sticks) als Issues oder Pull Requests sehr willkommen!
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE).
+
 ## Roadmap
 
 Siehe [docs/ROADMAP.md](docs/ROADMAP.md).

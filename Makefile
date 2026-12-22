@@ -70,6 +70,7 @@ install: all
 	install -Dm644 data/nand_db.tsv "$(DESTDIR)$(PREFIX)/share/usb-flash-id/nand_db.tsv"
 	install -Dm755 tools/usbmon_cdb.py "$(DESTDIR)$(PREFIX)/bin/usbmon-cdb"
 	install -Dm644 man/usb-flash-id.1 "$(DESTDIR)$(PREFIX)/share/man/man1/usb-flash-id.1"
+	install -Dm644 LICENSE "$(DESTDIR)$(PREFIX)/share/licenses/usb-flash-id/LICENSE"
 
 clean:
 	rm -rf build $(TARGET) $(SOLIB)

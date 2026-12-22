@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build & lint tools
+        run: sudo apt-get update && sudo apt-get install -y gcc make python3 man-db
+
+      - name: Build CLI and libufid.so
+        run: make clean && make
+
+      - name: Run C, Python, and usbmon test suite
+        run: make test
+
+      - name: Run AddressSanitizer & UBSan suite
+        run: make asan
+
+      - name: Verify exported symbols of libufid.so
+        run: |
+          syms=$(nm -D --defined-only libufid.so | awk '$2 == "T" {print $3}' | sort | tr '\n' ' ')
+          echo "Exported symbols: $syms"
+          test "$syms" = "ufid_api_version ufid_decode_nand_json ufid_free_string ufid_scan_json "
+
+      - name: Lint manpage and PKGBUILD
+        run: |
+          bash -n packaging/PKGBUILD
+          man --warnings -l man/usb-flash-id.1 > /dev/null
+
+      - name: Verify staging install
+        run: |
+          make DESTDIR=/tmp/ufid-stage PREFIX=/usr install
+          test -x /tmp/ufid-stage/usr/bin/usb-flash-id
+          test -f /tmp/ufid-stage/usr/lib/libufid.so
+          test -f /tmp/ufid-stage/usr/share/usb-flash-id/nand_db.tsv

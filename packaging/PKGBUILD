@@ -1,10 +1,10 @@
-# Maintainer: niko <niko@localhost>
+# Maintainer: 4e696b6f <https://github.com/4e696b6f>
 pkgname=usb-flash-id
 pkgver=0.3.0
 pkgrel=1
 pkgdesc="Strictly read-only Linux CLI & library for USB flash controller diagnostics and NAND Flash ID decoding"
 arch=('x86_64' 'aarch64')
-url="https://github.com/niko/usb-flash-id"
+url="https://github.com/4e696b6f/usb-flash-id"
 license=('MIT')
 depends=('glibc')
 optdepends=('python: for usbmon-cdb capture inspector and Python ctypes binding')
