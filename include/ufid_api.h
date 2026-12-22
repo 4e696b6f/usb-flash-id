@@ -15,17 +15,23 @@ extern "C" {
  * with ufid_free_string().
  */
 
-const char *ufid_api_version(void);
+#if defined(__GNUC__) || defined(__clang__)
+#define UFID_API __attribute__((visibility("default")))
+#else
+#define UFID_API
+#endif
 
-char *ufid_scan_json(const char *filter_dev,
-                     const char *nand_db_path,
-                     bool        probe_vendor,
-                     const char *force_driver,
-                     bool        raw_hex);
+UFID_API const char *ufid_api_version(void);
 
-char *ufid_decode_nand_json(const char *hex_id, const char *nand_db_path);
+UFID_API char *ufid_scan_json(const char *filter_dev,
+                              const char *nand_db_path,
+                              bool        probe_vendor,
+                              const char *force_driver,
+                              bool        raw_hex);
 
-void ufid_free_string(char *ptr);
+UFID_API char *ufid_decode_nand_json(const char *hex_id, const char *nand_db_path);
+
+UFID_API void ufid_free_string(char *ptr);
 
 #ifdef __cplusplus
 }

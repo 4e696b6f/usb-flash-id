@@ -299,19 +299,19 @@ int ufid_nand_db_parse_fdfdb_json(ufid_nand_db_t *db, const char *json, size_t l
                             e.id_len = (size_t)nb;
                             snprintf(e.manufacturer, sizeof(e.manufacturer), "%s", vendor);
                             if (cell_str[0] && node_str[0]) {
-                                snprintf(e.technology, sizeof(e.technology), "%s (%s)", cell_str, node_str);
+                                snprintf(e.technology, sizeof(e.technology), "%.28s (%.30s)", cell_str, node_str);
                             } else if (cell_str[0]) {
-                                snprintf(e.technology, sizeof(e.technology), "%s", cell_str);
+                                snprintf(e.technology, sizeof(e.technology), "%.63s", cell_str);
                             } else if (node_str[0]) {
-                                snprintf(e.technology, sizeof(e.technology), "%s", node_str);
+                                snprintf(e.technology, sizeof(e.technology), "%.63s", node_str);
                             } else {
                                 snprintf(e.technology, sizeof(e.technology), "Unknown");
                             }
                             if (dies > 0) {
-                                snprintf(e.density, sizeof(e.density), "%d-die (%s)",
+                                snprintf(e.density, sizeof(e.density), "%d-die (%.44s)",
                                          dies, info_str[0] ? info_str : "fdfdb");
                             } else if (info_str[0]) {
-                                snprintf(e.density, sizeof(e.density), "%s", info_str);
+                                snprintf(e.density, sizeof(e.density), "%.63s", info_str);
                             } else {
                                 snprintf(e.density, sizeof(e.density), "See part spec");
                             }

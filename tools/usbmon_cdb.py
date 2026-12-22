@@ -21,10 +21,15 @@ from typing import Any, Iterable, Optional
 
 STANDARD_SCSI_OPCODES: dict[int, str] = {
     0x00: "TEST UNIT READY",
+    0x01: "REZERO UNIT",
     0x03: "REQUEST SENSE",
+    0x04: "FORMAT UNIT",
     0x12: "INQUIRY",
+    0x15: "MODE SELECT(6)",
     0x1A: "MODE SENSE(6)",
     0x1B: "START STOP UNIT",
+    0x1C: "RECEIVE DIAGNOSTIC",
+    0x1D: "SEND DIAGNOSTIC",
     0x1E: "PREVENT ALLOW MEDIUM REMOVAL",
     0x23: "READ FORMAT CAPACITIES",
     0x25: "READ CAPACITY(10)",
@@ -32,7 +37,11 @@ STANDARD_SCSI_OPCODES: dict[int, str] = {
     0x2A: "WRITE(10)",
     0x2F: "VERIFY(10)",
     0x35: "SYNCHRONIZE CACHE(10)",
+    0x3B: "WRITE BUFFER",
+    0x3C: "READ BUFFER",
+    0x42: "UNMAP",
     0x4A: "GET EVENT STATUS NOTIFICATION",
+    0x55: "MODE SELECT(10)",
     0x5A: "MODE SENSE(10)",
     0x85: "ATA PASS-THROUGH(16)",
     0x88: "READ(16)",
@@ -40,6 +49,8 @@ STANDARD_SCSI_OPCODES: dict[int, str] = {
     0x9E: "SERVICE ACTION IN(16)",
     0xA0: "REPORT LUNS",
     0xA1: "ATA PASS-THROUGH(12)",
+    0xA8: "READ(12)",
+    0xAA: "WRITE(12)",
 }
 
 CSW_STATUS_NAMES: dict[int, str] = {

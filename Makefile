@@ -2,7 +2,7 @@ CC      ?= gcc
 PREFIX  ?= /usr/local
 DESTDIR ?=
 
-CFLAGS  := -std=c11 -Wall -Wextra -Wpedantic -Werror -O2 -g \
+CFLAGS  := -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wformat=2 -Werror -O2 -g \
            -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -Iinclude
 LDFLAGS :=
 
@@ -28,7 +28,7 @@ PIC_OBJS := $(patsubst src/%.c,build/pic/%.o,$(LIB_SRCS) $(API_SRC))
 MAIN_OBJ := build/main.o
 TEST_OBJ := build/test_ufid.o
 
-.PHONY: all lib test install clean
+.PHONY: all lib test asan install clean
 
 all: $(TARGET) $(SOLIB)
 
@@ -41,7 +41,7 @@ build/%.o: src/%.c include/ufid.h | build build/drivers
 	$(CC) $(CFLAGS) -c $< -o $@
 
 build/pic/%.o: src/%.c include/ufid.h include/ufid_api.h | build/pic build/pic/drivers
-	$(CC) $(CFLAGS) -fPIC -c $< -o $@
+	$(CC) $(CFLAGS) -fPIC -fvisibility=hidden -c $< -o $@
 
 build/test_ufid.o: tests/test_ufid.c include/ufid.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -58,6 +58,10 @@ $(TESTBIN): $(LIB_OBJS) $(TEST_OBJ)
 test: $(TARGET) $(SOLIB) $(TESTBIN)
 	./$(TESTBIN)
 	python3 tests/test_python_and_usbmon.py
+
+asan: | build
+	$(CC) $(CFLAGS) -O1 -fsanitize=address,undefined $(LIB_SRCS) $(TEST_SRC) -o build/test_ufid_asan
+	./build/test_ufid_asan
 
 install: all
 	install -Dm755 $(TARGET) "$(DESTDIR)$(PREFIX)/bin/$(TARGET)"
