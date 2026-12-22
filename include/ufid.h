@@ -5,14 +5,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define UFID_VERSION       "0.1.0"
-#define UFID_MAX_DEVICES   64
-#define UFID_MAX_STR       128
-#define UFID_MAX_PATH      256
-#define UFID_MAX_DESC      512
-#define UFID_MAX_INQ       96
-#define UFID_MAX_SENSE     64
-#define UFID_MAX_NAND_ID   16
+#define UFID_VERSION          "0.2.0"
+#define UFID_MAX_DEVICES      64
+#define UFID_MAX_STR          128
+#define UFID_MAX_PATH         256
+#define UFID_MAX_DESC         512
+#define UFID_MAX_INQ          96
+#define UFID_MAX_SENSE        64
+#define UFID_MAX_NAND_ID      16
+#define UFID_MAX_VENDOR_RAW   544
 
 typedef enum {
     UFID_HEALTH_UNKNOWN = 0,
@@ -91,6 +92,18 @@ typedef struct {
 } ufid_scsi_probe_t;
 
 typedef struct {
+    bool         attempted;
+    bool         ok;
+    char         driver[32];
+    char         cdb_used[64];
+    char         firmware_info[160];
+    char         error_msg[160];
+    ufid_sense_t sense;
+    uint8_t      raw_response[UFID_MAX_VENDOR_RAW];
+    size_t       raw_response_len;
+} ufid_vendor_probe_t;
+
+typedef struct {
     char vendor_family[64];
     char chip_guess[64];
     bool likely_rom_mode;
@@ -122,6 +135,7 @@ typedef struct {
     ufid_usb_info_t        usb;
     ufid_block_info_t      block;
     ufid_scsi_probe_t      scsi;
+    ufid_vendor_probe_t    vendor_probe;
     ufid_controller_info_t controller;
     ufid_nand_info_t       nand;
     ufid_diagnosis_t       diagnosis;

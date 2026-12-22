@@ -6,16 +6,16 @@
 - [x] Strikte Read-Only `SG_IO`-Schicht (`INQUIRY`, `TEST UNIT READY`, `READ CAPACITY(10)`, Sense-Code-Decoder)
 - [x] Controller-Identifikation (VID/PID + SCSI-Signatur) und Zustands-/ROM-Mode-Diagnose
 - [x] NAND-Flash-ID-Decoder (`--decode-id`) mit JEDEC/ONFI-Herstellertabelle und Beispiel-Datenbank
-- [x] Modulare Controller-Plugin-Schnittstelle (`ufid_controller_driver_t`) für Session 2
 - [x] Human-Readable-, `--raw`- und `--json`-Ausgabe + Unit-Tests
 
-## Session 2 (Geplant – v0.2.0): Controller-Plugins für Live-NAND-Flash-ID
-- [ ] **Phison-Treiber (`src/drivers/phison.c`):** Verifizierte Read-Only-Vendor-CDBs (`0x06` Info/Flash-ID) für `PS2251-xx`
-- [ ] **Silicon-Motion-Treiber (`src/drivers/smi.c`):** Verifizierte Read-Only-Vendor-CDBs (via `usbmon`/Wireshark-Capture verifiziert, strikt `SG_DXFER_FROM_DEV`) für `SM3257`/`SM3259`/`SM3267`/`SM3281`
-- [ ] `--probe-vendor`-Flag (explizites Opt-in für herstellerspezifische Read-Only-Abfragen)
-- [ ] Externer Datenbank-Loader für `iTXTech/fdfdb` (JSON/CSV)
+## Session 2 (Abgeschlossen – v0.2.0): Controller-Plugins & Externe NAND-DB
+- [x] **Phison-Treiber (`src/drivers/phison.c`):** Read-Only `06 05` Info-Block & `06 56` NAND-Flash-ID für `PS2251-xx`/`PS23xx`
+- [x] **Silicon-Motion-Treiber (`src/drivers/smi.c`):** Read-Only `F0 06` / `F0 20` Flash-ID-Abfrage für `SM325x`/`SM326x`/`SM328x` (inkl. Bus-Stille-Erkennung `00`/`FF`)
+- [x] `--probe-vendor`, `--force-driver <name>` und `--list-drivers` CLI-Flags
+- [x] Externer Datenbank-Loader (`src/nand_db.c`) für TSV (`data/nand_db.tsv`) **und** `iTXTech/fdfdb` JSON-Dateien (`--nand-db`)
+- [x] Erweiterte Unit-Tests für TSV/fdfdb-Parser und Phison-/SMI-Binärparser
 
 ## Session 3 (Geplant – v0.3.0): Härtung, Forensik & Packaging
-- [ ] Weitere Controller-Familien (Alcor Micro, Chipsbank, FirstChip)
-- [ ] `usbmon`-Capture-Hilfsskript / Protokoll-Inspektor
-- [ ] Manpage, Arch/PKGBUILD-Vorlage und optionale Shared Library (`libufid.so`) für Python-Bindings
+- [ ] Weitere Controller-Familien (Alcor Micro `AU698x`, Chipsbank `CBM209x`, FirstChip)
+- [ ] `usbmon`-Capture-Hilfsskript / Protokoll-Inspektor zum Verifizieren neuer Controller-CDBs
+- [ ] Manpage, Arch/`PKGBUILD`-Vorlage und optionale Shared Library (`libufid.so`) für Python-Bindings

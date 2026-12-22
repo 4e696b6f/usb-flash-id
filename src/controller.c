@@ -4,8 +4,12 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Session 2 plugin registry (currently empty; drivers plug in here) */
+extern const ufid_controller_driver_t g_ufid_driver_phison;
+extern const ufid_controller_driver_t g_ufid_driver_smi;
+
 static const ufid_controller_driver_t *const g_drivers[] = {
+    &g_ufid_driver_smi,
+    &g_ufid_driver_phison,
     NULL
 };
 
@@ -15,6 +19,21 @@ size_t ufid_controller_driver_count(void) {
         n++;
     }
     return n;
+}
+
+const ufid_controller_driver_t *ufid_controller_driver_at(size_t index) {
+    size_t count = ufid_controller_driver_count();
+    return index < count ? g_drivers[index] : NULL;
+}
+
+const ufid_controller_driver_t *ufid_controller_find_driver(const char *name) {
+    if (!name || !name[0]) return NULL;
+    for (size_t i = 0; g_drivers[i] != NULL; i++) {
+        if (strcmp(g_drivers[i]->name, name) == 0) {
+            return g_drivers[i];
+        }
+    }
+    return NULL;
 }
 
 const char *ufid_health_str(ufid_health_t h) {
@@ -67,7 +86,8 @@ static void identify_controller(ufid_device_t *dev) {
                 snprintf(c->chip_guess, sizeof(c->chip_guess), "SM3259AA (Mask-ROM)");
                 c->likely_rom_mode = true;
                 snprintf(c->notes, sizeof(c->notes),
-                         "PID 0x3259 is the SM3259AA mask-ROM fallback state (ISP/FTL not loaded).");
+                         "PID 0x3259 is the SM3259AA mask-ROM fallback state (ISP/FTL not loaded). "
+                         "Use --probe-vendor with sudo to query NAND Flash ID.");
             } else if (pid == 0x3000) {
                 snprintf(c->chip_guess, sizeof(c->chip_guess), "SM32xx (Mask-ROM)");
                 c->likely_rom_mode = true;
@@ -82,7 +102,7 @@ static void identify_controller(ufid_device_t *dev) {
                              "SMI generic PID with 0 B capacity and MEMORY BAR inquiry suggests ROM/uninitialized FTL.");
                 } else {
                     snprintf(c->notes, sizeof(c->notes),
-                             "Standard Silicon Motion UFD enumeration (vendor Flash-ID probe planned for Session 2).");
+                             "Standard Silicon Motion UFD (supports read-only --probe-vendor smi).");
                 }
             } else {
                 snprintf(c->chip_guess, sizeof(c->chip_guess), "SM32xx (PID 0x%04x)", pid);
@@ -105,7 +125,7 @@ static void identify_controller(ufid_device_t *dev) {
             } else {
                 snprintf(c->chip_guess, sizeof(c->chip_guess), "PS2251-xx (PID 0x%04x)", pid);
                 snprintf(c->notes, sizeof(c->notes),
-                         "Phison USB flash controller (vendor Flash-ID probe planned for Session 2).");
+                         "Phison USB flash controller (supports read-only --probe-vendor phison).");
             }
             break;
 
@@ -133,6 +153,8 @@ static void identify_controller(ufid_device_t *dev) {
         case 0x0951:
             snprintf(c->vendor_family, sizeof(c->vendor_family), "Kingston (OEM: Phison/SMI/Skymedi)");
             snprintf(c->chip_guess, sizeof(c->chip_guess), "OEM USB Flash (PID 0x%04x)", pid);
+            snprintf(c->notes, sizeof(c->notes),
+                     "Kingston OEM stick; try --probe-vendor --force-driver phison or smi if desired.");
             break;
 
         case 0x1e3d:
@@ -204,7 +226,6 @@ static void identify_controller(ufid_device_t *dev) {
             break;
     }
 
-    /* Extra ROM-mode heuristic: missing serial + 0B capacity + generic MEMORY BAR string */
     if (!c->likely_rom_mode &&
         dev->usb.serial[0] == '\0' &&
         dev->block.has_block &&
@@ -278,7 +299,6 @@ void ufid_analyze_device(ufid_device_t *dev) {
     }
     identify_controller(dev);
 
-    /* Hook for Session 2 registered vendor Flash-ID drivers */
     for (size_t i = 0; g_drivers[i] != NULL; i++) {
         if (g_drivers[i]->match && g_drivers[i]->match(dev)) {
             dev->controller.vendor_probe_supported = true;
@@ -289,4 +309,31 @@ void ufid_analyze_device(ufid_device_t *dev) {
     }
 
     diagnose_health(dev);
+}
+
+int ufid_run_vendor_probe(ufid_device_t *dev, const char *force_driver, const ufid_nand_db_t *ext_db) {
+    if (!dev) return -1;
+
+    const ufid_controller_driver_t *drv = NULL;
+    if (force_driver && force_driver[0]) {
+        drv = ufid_controller_find_driver(force_driver);
+        if (!drv) {
+            dev->vendor_probe.attempted = true;
+            snprintf(dev->vendor_probe.error_msg, sizeof(dev->vendor_probe.error_msg),
+                     "Unknown driver '%s'", force_driver);
+            return -1;
+        }
+    } else {
+        for (size_t i = 0; g_drivers[i] != NULL; i++) {
+            if (g_drivers[i]->match && g_drivers[i]->match(dev)) {
+                drv = g_drivers[i];
+                break;
+            }
+        }
+    }
+
+    if (!drv || !drv->probe) {
+        return -1;
+    }
+    return drv->probe(dev, ext_db);
 }

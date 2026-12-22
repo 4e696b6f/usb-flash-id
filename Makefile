@@ -10,7 +10,10 @@ LIB_SRCS := src/sysfs.c \
             src/scsi.c \
             src/controller.c \
             src/nand_id.c \
-            src/output.c
+            src/nand_db.c \
+            src/output.c \
+            src/drivers/phison.c \
+            src/drivers/smi.c
 
 MAIN_SRC := src/main.c
 TEST_SRC := tests/test_ufid.c
@@ -19,14 +22,14 @@ LIB_OBJS  := $(patsubst src/%.c,build/%.o,$(LIB_SRCS))
 MAIN_OBJ  := build/main.o
 TEST_OBJ  := build/test_ufid.o
 
-.PHONY: all test clean install-check
+.PHONY: all test clean
 
 all: $(TARGET)
 
-build:
-	@mkdir -p build
+build build/drivers:
+	@mkdir -p build/drivers
 
-build/%.o: src/%.c include/ufid.h | build
+build/%.o: src/%.c include/ufid.h | build build/drivers
 	$(CC) $(CFLAGS) -c $< -o $@
 
 build/test_ufid.o: tests/test_ufid.c include/ufid.h | build

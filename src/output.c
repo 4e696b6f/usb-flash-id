@@ -201,12 +201,28 @@ static void print_devices_json(FILE *fp, const ufid_device_t *devs, size_t count
         fputs("        \"capacity_sense\": ", fp); json_print_sense(fp, &d->scsi.capacity_sense);
         fputs("\n      },\n", fp);
 
+        /* Vendor probe */
+        fprintf(fp, "      \"vendor_probe\": {\n");
+        fprintf(fp, "        \"attempted\": %s,\n", d->vendor_probe.attempted ? "true" : "false");
+        fprintf(fp, "        \"ok\": %s,\n", d->vendor_probe.ok ? "true" : "false");
+        fputs("        \"driver\": ", fp); ufid_json_print_escaped(fp, d->vendor_probe.driver); fputs(",\n", fp);
+        fputs("        \"cdb_used\": ", fp); ufid_json_print_escaped(fp, d->vendor_probe.cdb_used); fputs(",\n", fp);
+        fputs("        \"firmware_info\": ", fp); ufid_json_print_escaped(fp, d->vendor_probe.firmware_info); fputs(",\n", fp);
+        fputs("        \"error\": ", fp); ufid_json_print_escaped(fp, d->vendor_probe.error_msg); fputs(",\n", fp);
+        fputs("        \"sense\": ", fp); json_print_sense(fp, &d->vendor_probe.sense);
+        if (opts && opts->raw_hex && d->vendor_probe.raw_response_len > 0) {
+            fputs(",\n        \"raw_response_hex\": ", fp);
+            json_print_hex(fp, d->vendor_probe.raw_response, d->vendor_probe.raw_response_len);
+        }
+        fputs("\n      },\n", fp);
+
         /* Controller */
         fprintf(fp, "      \"controller\": {\n");
         fputs("        \"vendor_family\": ", fp); ufid_json_print_escaped(fp, d->controller.vendor_family); fputs(",\n", fp);
         fputs("        \"chip_guess\": ", fp); ufid_json_print_escaped(fp, d->controller.chip_guess); fputs(",\n", fp);
         fprintf(fp, "        \"likely_rom_mode\": %s,\n", d->controller.likely_rom_mode ? "true" : "false");
         fprintf(fp, "        \"vendor_probe_supported\": %s,\n", d->controller.vendor_probe_supported ? "true" : "false");
+        fputs("        \"driver_name\": ", fp); ufid_json_print_escaped(fp, d->controller.driver_name); fputs(",\n", fp);
         fputs("        \"notes\": ", fp); ufid_json_print_escaped(fp, d->controller.notes);
         fputs("\n      },\n", fp);
 
@@ -265,11 +281,15 @@ static void print_devices_human(FILE *fp, const ufid_device_t *devs, size_t coun
                 d->usb.product[0] ? d->usb.product : "-",
                 d->usb.serial[0] ? d->usb.serial : "<missing>");
 
-        fprintf(fp, "  %sController:%s  %s | %s%s\n",
+        fprintf(fp, "  %sController:%s  %s | %s%s",
                 col(opts, C_CYAN), col(opts, C_RESET),
                 d->controller.vendor_family,
                 d->controller.chip_guess,
                 d->controller.likely_rom_mode ? " [ROM-MODE]" : "");
+        if (d->controller.vendor_probe_supported) {
+            fprintf(fp, " (driver: %s)", d->controller.driver_name);
+        }
+        fputc('\n', fp);
         if (d->controller.notes[0]) {
             fprintf(fp, "               %s%s%s\n", col(opts, C_DIM), d->controller.notes, col(opts, C_RESET));
         }
@@ -323,11 +343,32 @@ static void print_devices_human(FILE *fp, const ufid_device_t *devs, size_t coun
             }
         }
 
+        if (d->vendor_probe.attempted) {
+            fprintf(fp, "  %sVendorProbe:%s driver=%s | status=%s%s%s\n",
+                    col(opts, C_CYAN), col(opts, C_RESET),
+                    d->vendor_probe.driver[0] ? d->vendor_probe.driver : "-",
+                    d->vendor_probe.ok ? "OK" : "FAIL",
+                    d->vendor_probe.cdb_used[0] ? " | CDB: " : "",
+                    d->vendor_probe.cdb_used[0] ? d->vendor_probe.cdb_used : "");
+            if (d->vendor_probe.firmware_info[0]) {
+                fprintf(fp, "               Info: %s\n", d->vendor_probe.firmware_info);
+            }
+            if (d->vendor_probe.error_msg[0]) {
+                fprintf(fp, "               Error: %s\n", d->vendor_probe.error_msg);
+            }
+            if (d->vendor_probe.sense.valid) {
+                fprintf(fp, "               Sense: %s\n", d->vendor_probe.sense.description);
+            }
+        }
+
         if (d->nand.raw_id_len > 0) {
             fprintf(fp, "  %sNAND Flash:%s  ", col(opts, C_CYAN), col(opts, C_RESET));
             print_hex_inline(fp, d->nand.raw_id, d->nand.raw_id_len, " ");
-            fprintf(fp, " -> %s | %s | %s\n",
-                    d->nand.manufacturer, d->nand.technology, d->nand.part_guess);
+            fprintf(fp, " -> %s | %s | %s [%s]\n",
+                    d->nand.manufacturer,
+                    d->nand.technology[0] ? d->nand.technology : "-",
+                    d->nand.part_guess,
+                    d->nand.source);
         }
 
         fprintf(fp, "  %sDiagnosis:%s   %s\n", col(opts, C_BOLD), col(opts, C_RESET), d->diagnosis.detail);
@@ -345,6 +386,12 @@ static void print_devices_human(FILE *fp, const ufid_device_t *devs, size_t coun
                 fprintf(fp, "  %sRaw SCSI INQUIRY (%zu bytes):%s\n",
                         col(opts, C_DIM), inq_len, col(opts, C_RESET));
                 print_hex_dump(fp, "    ", inq, inq_len);
+            }
+            if (d->vendor_probe.raw_response_len > 0) {
+                size_t show = d->vendor_probe.raw_response_len > 128 ? 128 : d->vendor_probe.raw_response_len;
+                fprintf(fp, "  %sRaw Vendor Probe Response (first %zu of %zu bytes):%s\n",
+                        col(opts, C_DIM), show, d->vendor_probe.raw_response_len, col(opts, C_RESET));
+                print_hex_dump(fp, "    ", d->vendor_probe.raw_response, show);
             }
         }
 
