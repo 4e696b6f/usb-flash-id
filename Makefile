@@ -1,9 +1,13 @@
 CC      ?= gcc
+PREFIX  ?= /usr/local
+DESTDIR ?=
+
 CFLAGS  := -std=c11 -Wall -Wextra -Wpedantic -Werror -O2 -g \
            -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -Iinclude
 LDFLAGS :=
 
 TARGET  := usb-flash-id
+SOLIB   := libufid.so
 TESTBIN := build/test_ufid
 
 LIB_SRCS := src/sysfs.c \
@@ -15,22 +19,29 @@ LIB_SRCS := src/sysfs.c \
             src/drivers/phison.c \
             src/drivers/smi.c
 
+API_SRC  := src/api.c
 MAIN_SRC := src/main.c
 TEST_SRC := tests/test_ufid.c
 
-LIB_OBJS  := $(patsubst src/%.c,build/%.o,$(LIB_SRCS))
-MAIN_OBJ  := build/main.o
-TEST_OBJ  := build/test_ufid.o
+LIB_OBJS := $(patsubst src/%.c,build/%.o,$(LIB_SRCS))
+PIC_OBJS := $(patsubst src/%.c,build/pic/%.o,$(LIB_SRCS) $(API_SRC))
+MAIN_OBJ := build/main.o
+TEST_OBJ := build/test_ufid.o
 
-.PHONY: all test clean
+.PHONY: all lib test install clean
 
-all: $(TARGET)
+all: $(TARGET) $(SOLIB)
 
-build build/drivers:
-	@mkdir -p build/drivers
+lib: $(SOLIB)
+
+build build/drivers build/pic build/pic/drivers:
+	@mkdir -p build/drivers build/pic/drivers
 
 build/%.o: src/%.c include/ufid.h | build build/drivers
 	$(CC) $(CFLAGS) -c $< -o $@
+
+build/pic/%.o: src/%.c include/ufid.h include/ufid_api.h | build/pic build/pic/drivers
+	$(CC) $(CFLAGS) -fPIC -c $< -o $@
 
 build/test_ufid.o: tests/test_ufid.c include/ufid.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -38,11 +49,23 @@ build/test_ufid.o: tests/test_ufid.c include/ufid.h | build
 $(TARGET): $(LIB_OBJS) $(MAIN_OBJ)
 	$(CC) $(CFLAGS) $(LIB_OBJS) $(MAIN_OBJ) -o $@ $(LDFLAGS)
 
+$(SOLIB): $(PIC_OBJS)
+	$(CC) $(CFLAGS) -shared $(PIC_OBJS) -o $@ $(LDFLAGS)
+
 $(TESTBIN): $(LIB_OBJS) $(TEST_OBJ)
 	$(CC) $(CFLAGS) $(LIB_OBJS) $(TEST_OBJ) -o $@ $(LDFLAGS)
 
-test: $(TESTBIN)
+test: $(TARGET) $(SOLIB) $(TESTBIN)
 	./$(TESTBIN)
+	python3 tests/test_python_and_usbmon.py
+
+install: all
+	install -Dm755 $(TARGET) "$(DESTDIR)$(PREFIX)/bin/$(TARGET)"
+	install -Dm755 $(SOLIB) "$(DESTDIR)$(PREFIX)/lib/$(SOLIB)"
+	install -Dm644 include/ufid_api.h "$(DESTDIR)$(PREFIX)/include/ufid_api.h"
+	install -Dm644 data/nand_db.tsv "$(DESTDIR)$(PREFIX)/share/usb-flash-id/nand_db.tsv"
+	install -Dm755 tools/usbmon_cdb.py "$(DESTDIR)$(PREFIX)/bin/usbmon-cdb"
+	install -Dm644 man/usb-flash-id.1 "$(DESTDIR)$(PREFIX)/share/man/man1/usb-flash-id.1"
 
 clean:
-	rm -rf build $(TARGET)
+	rm -rf build $(TARGET) $(SOLIB)

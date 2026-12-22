@@ -1,0 +1,71 @@
+.TH USB-FLASH-ID 1 "2026-12-22" "usb-flash-id 0.3.0" "User Commands"
+.SH NAME
+usb-flash-id \- strictly read-only Linux USB flash drive & NAND Flash ID diagnostics
+.SH SYNOPSIS
+.B usb-flash-id
+[\fIOPTIONS\fR]
+.SH DESCRIPTION
+.B usb-flash-id
+inspects attached USB mass-storage flash drives on Linux using \fBsysfs\fR and
+read-only \fBSG_IO\fR SCSI pass-through commands. It identifies USB flash
+controller families, detects mask-ROM / 0-byte fallback states, decodes SCSI
+sense codes, and supports opt-in read-only vendor NAND Flash ID queries.
+.PP
+All operations are strictly read-only (\fBO_RDONLY\fR, \fBSG_DXFER_FROM_DEV\fR
+or \fBSG_DXFER_NONE\fR only). No write, erase, format, or firmware flashing
+commands are ever issued.
+.SH OPTIONS
+.TP
+.BR \-d ", " \-\-device " " \fIDEV\fR
+Inspect only a specific block device (e.g. \fI/dev/sda\fR or \fIsda\fR).
+.TP
+.BR \-p ", " \-\-probe\-vendor
+Opt-in: execute read-only vendor SCSI commands (such as Silicon Motion or Phison
+Flash-ID queries) on matching controllers. Requires read permission on the SCSI
+device node (typically via \fBsudo\fR).
+.TP
+.BR \-\-force\-driver " " \fINAME\fR
+Force a specific compiled-in vendor driver (e.g. \fBsmi\fR or \fBphison\fR)
+for OEM-rebranded drives. Implies \fB\-\-probe\-vendor\fR.
+.TP
+.BR \-\-nand\-db " " \fIPATH\fR
+Load an external NAND Flash ID database in TSV format or \fBiTXTech/fdfdb\fR
+JSON format. If omitted, default locations (\fI./data/nand_db.tsv\fR and
+\fI~/.config/usb-flash-id/\fR) are checked automatically.
+.TP
+.BR \-\-list\-drivers
+List all compiled-in read-only vendor controller drivers and exit.
+.TP
+.BR \-j ", " \-\-json
+Output machine-readable RFC 8259 JSON.
+.TP
+.BR \-r ", " \-\-raw
+Include raw hexadecimal dumps of USB descriptors, SCSI INQUIRY data, and vendor
+probe responses.
+.TP
+.BR \-\-no\-color
+Disable ANSI terminal colors.
+.TP
+.BR \-\-decode\-id " " \fIHEX\fR
+Decode a raw hexadecimal NAND Flash ID string (e.g. \fI98de94937651\fR) without
+scanning USB devices.
+.TP
+.BR \-v ", " \-\-version
+Print version information and exit.
+.TP
+.BR \-h ", " \-\-help
+Show usage help and exit.
+.SH EXAMPLES
+.TP
+Scan all connected USB flash drives without root:
+.B usb-flash-id
+.TP
+Run live SG_IO + vendor Flash-ID probing with raw hex dumps:
+.B sudo usb-flash-id --probe-vendor --raw
+.TP
+Decode a raw NAND Flash ID using an external fdfdb JSON database:
+.B usb-flash-id --nand-db extra.json --decode-id 983e99b37af2
+.SH SEE ALSO
+.BR lsusb (8),
+.BR lsblk (8),
+.BR sg_raw (8)

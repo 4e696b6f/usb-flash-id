@@ -1,12 +1,12 @@
 # usb-flash-id
 
-Ein rein lesendes Linux-Diagnose- und Forensik-CLI in C für USB-Flash-Speicher (USB-Sticks) – inspiriert von *ChipGenius* und *Flash Drive Information Extractor*, gebaut ohne externe Abhängigkeiten direkt auf Linux `sysfs` und `<scsi/sg.h>` (`SG_IO`).
+Ein rein lesendes Linux-Diagnose- und Forensik-CLI (plus `libufid.so` Shared Library & Python-Binding) in C für USB-Flash-Speicher – inspiriert von *ChipGenius* und *Flash Drive Information Extractor*, gebaut ohne externe Abhängigkeiten direkt auf Linux `sysfs` und `<scsi/sg.h>` (`SG_IO`).
 
 > **Sicherheit zuerst:** Dieses Tool arbeitet strikt **read-only** (`O_RDONLY`, ausschließlich `SG_DXFER_FROM_DEV` / `SG_DXFER_NONE`). Herstellerspezifische Flash-ID-Befehle werden zudem nur per explizitem Opt-in (`--probe-vendor`) ausgeführt.
 
-## Features (v0.2.0 – Session 1 & 2)
+## Features (v0.3.0)
 
-* **Zero-Dependency C11 Binary:** Kompiliert direkt mit `gcc` und Linux-Standard-Headern (`<scsi/sg.h>`).
+* **Zero-Dependency C11 Binary + `libufid.so`:** Kompiliert direkt mit `gcc` und Linux-Standard-Headern (`<scsi/sg.h>`).
 * **Funktioniert auch ohne `root`:** Liest USB-Deskriptoren, SCSI-INQUIRY, Blockgröße und SCSI-Fehlerzähler aus `/sys` aus.
 * **Live-SCSI-Diagnose (`SG_IO`):** Mit Leserechten auf `/dev/sdX` bzw. `/dev/sgX` (z. B. `sudo`) werden zusätzlich `INQUIRY`, `TEST UNIT READY`, `READ CAPACITY(10)` und detaillierte **SCSI Sense Codes** abgefragt.
 * **Read-Only Controller-Treiber (`--probe-vendor`):**
@@ -16,13 +16,18 @@ Ein rein lesendes Linux-Diagnose- und Forensik-CLI in C für USB-Flash-Speicher 
 * **Externe NAND-Flash-ID-Datenbank (`--nand-db`):**
   * Unterstützt sowohl das mitgelieferte TSV-Format ([data/nand_db.tsv](data/nand_db.tsv) mit 50+ gängigen NAND-IDs) als auch das **`iTXTech/fdfdb`-JSON-Format** nativ in C (Longest-Prefix-Matching).
   * Lädt automatisch `./data/nand_db.tsv` und `~/.config/usb-flash-id/{nand_db.tsv,fdfdb.json}`, falls vorhanden.
-* **Integrationsfreundlich:** Terminal-Output, `--raw` (Hexdumps inkl. Vendor-Antwort) und RFC-8259-konformes `--json`.
+* **Nahtlose Python- & Skript-Integration:**
+  * RFC-8259-konformer `--json`-Output **und** `libufid.so` ([include/ufid_api.h](include/ufid_api.h)) + Zero-Dependency-Wrapper ([bindings/python/ufid.py](bindings/python/ufid.py)).
+* **Protokoll-Forensik (`tools/usbmon_cdb.py`):**
+  * Dekodiert Linux-`usbmon`-Captures und extrahiert USB-Mass-Storage-CBW/CDB-Pakete inkl. CSW-Status – ideal, um sicher neue Controller-Protokolle (z. B. Alcor, Chipsbank) zu verifizieren.
+* **System-Installation & Packaging:** Manpage ([man/usb-flash-id.1](man/usb-flash-id.1)), `make install` und Arch/Omarchy-Vorlage ([packaging/PKGBUILD](packaging/PKGBUILD)).
 
-## Bauen & Testen
+## Bauen, Testen & Installieren
 
 ```bash
-make
-make test
+make          # baut usb-flash-id + libufid.so
+make test     # startet C-Unit-Tests + Python-libufid- & usbmon-Tests
+sudo make install
 ```
 
 ## Benutzung
@@ -32,9 +37,6 @@ make test
 ./usb-flash-id
 
 # Mit Live-SG_IO-Probing + Read-Only Vendor-Flash-ID-Abfrage (SMI / Phison)
-sudo ./usb-flash-id --probe-vendor
-
-# Rohdaten-Hexdumps inkl. Vendor-Antwort für Protokoll-Analyse / Forensik
 sudo ./usb-flash-id --probe-vendor --raw
 
 # OEM-Stick explizit mit Phison- oder SMI-Treiber abfragen
@@ -43,11 +45,11 @@ sudo ./usb-flash-id --device /dev/sda --probe-vendor --force-driver phison
 # Externe iTXTech/fdfdb JSON- oder eigene TSV-Datenbank nutzen
 ./usb-flash-id --nand-db /pfad/zu/extra.json --decode-id 983e99b37af2
 
-# Alle verfügbaren Read-Only-Controller-Treiber anzeigen
-./usb-flash-id --list-drivers
+# Aus Python direkt über libufid.so nutzen
+python3 -c 'import sys; sys.path.insert(0, "bindings/python"); import ufid; print(ufid.scan_devices())'
 
-# Maschinenlesbare JSON-Ausgabe (z. B. für Python/jq)
-./usb-flash-id --json | jq .
+# Linux usbmon-Traffic auf Vendor-SCSI-CDBs untersuchen
+sudo cat /sys/kernel/debug/usb/usbmon/1u | python3 tools/usbmon_cdb.py --vendor-only
 ```
 
 ## Roadmap

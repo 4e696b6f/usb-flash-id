@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define UFID_VERSION          "0.2.0"
+#define UFID_VERSION          "0.3.0"
 #define UFID_MAX_DEVICES      64
 #define UFID_MAX_STR          128
 #define UFID_MAX_PATH         256

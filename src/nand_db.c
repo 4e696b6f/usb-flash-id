@@ -390,7 +390,13 @@ int ufid_nand_db_load_defaults(ufid_nand_db_t *db) {
     if (!db) return 0;
 
     int total = 0;
-    const char *candidates[3] = { "./data/nand_db.tsv", NULL, NULL };
+    const char *candidates[5] = {
+        "./data/nand_db.tsv",
+        "/usr/local/share/usb-flash-id/nand_db.tsv",
+        "/usr/share/usb-flash-id/nand_db.tsv",
+        NULL,
+        NULL
+    };
     char home_tsv[UFID_MAX_PATH]  = {0};
     char home_json[UFID_MAX_PATH] = {0};
 
@@ -398,11 +404,11 @@ int ufid_nand_db_load_defaults(ufid_nand_db_t *db) {
     if (home && home[0]) {
         snprintf(home_tsv, sizeof(home_tsv), "%s/.config/usb-flash-id/nand_db.tsv", home);
         snprintf(home_json, sizeof(home_json), "%s/.config/usb-flash-id/fdfdb.json", home);
-        candidates[1] = home_tsv;
-        candidates[2] = home_json;
+        candidates[3] = home_tsv;
+        candidates[4] = home_json;
     }
 
-    for (size_t i = 0; i < 3; i++) {
+    for (size_t i = 0; i < 5; i++) {
         if (!candidates[i]) continue;
         int n = ufid_nand_db_load_file(db, candidates[i]);
         if (n > 0) {

@@ -1,0 +1,27 @@
+# Maintainer: niko <niko@localhost>
+pkgname=usb-flash-id
+pkgver=0.3.0
+pkgrel=1
+pkgdesc="Strictly read-only Linux CLI & library for USB flash controller diagnostics and NAND Flash ID decoding"
+arch=('x86_64' 'aarch64')
+url="https://github.com/niko/usb-flash-id"
+license=('MIT')
+depends=('glibc')
+optdepends=('python: for usbmon-cdb capture inspector and Python ctypes binding')
+makedepends=('gcc' 'make')
+source=()
+
+build() {
+    cd "$startdir/.."
+    make all
+}
+
+check() {
+    cd "$startdir/.."
+    make test
+}
+
+package() {
+    cd "$startdir/.."
+    make PREFIX=/usr DESTDIR="$pkgdir" install
+}

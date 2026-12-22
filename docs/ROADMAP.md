@@ -15,7 +15,11 @@
 - [x] Externer Datenbank-Loader (`src/nand_db.c`) für TSV (`data/nand_db.tsv`) **und** `iTXTech/fdfdb` JSON-Dateien (`--nand-db`)
 - [x] Erweiterte Unit-Tests für TSV/fdfdb-Parser und Phison-/SMI-Binärparser
 
-## Session 3 (Geplant – v0.3.0): Härtung, Forensik & Packaging
-- [ ] Weitere Controller-Familien (Alcor Micro `AU698x`, Chipsbank `CBM209x`, FirstChip)
-- [ ] `usbmon`-Capture-Hilfsskript / Protokoll-Inspektor zum Verifizieren neuer Controller-CDBs
-- [ ] Manpage, Arch/`PKGBUILD`-Vorlage und optionale Shared Library (`libufid.so`) für Python-Bindings
+## Session 3 (Abgeschlossen – v0.3.0): Library, Python-Binding, Forensik & Packaging
+- [x] Shared Library (`libufid.so`) mit ABI-stabiler C-API ([include/ufid_api.h](include/ufid_api.h))
+- [x] Zero-Dependency Python-Binding ([bindings/python/ufid.py](bindings/python/ufid.py)) via `ctypes` + CLI-Fallback
+- [x] Linux-`usbmon` CBW/CDB & CSW Protokoll-Inspektor ([tools/usbmon_cdb.py](tools/usbmon_cdb.py)) zur sicheren Verifikation neuer Controller-Protokolle
+- [x] Manpage ([man/usb-flash-id.1](man/usb-flash-id.1)), `make install` (`PREFIX`/`DESTDIR`), systemweite DB-Suche und Arch/Omarchy `packaging/PKGBUILD`
+
+## Ausblick (v0.4.0+): Community & weitere verifizierte Controller
+- [ ] Weitere Controller-Treiber (z. B. Alcor `AU698x`, Chipsbank `CBM209x`, FirstChip) nach sicherer `usbmon`-Capture-Verifikation an echten Test-Sticks
